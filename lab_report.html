@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>IPv6 University Network Lab Report</title>
+<style>
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: #0b1120; color: #e2e8f0; margin: 0; padding: 32px; line-height: 1.5; }
+  .container { max-width: 1040px; margin: 0 auto; }
+  h1 { margin: 0 0 6px; font-size: 26px; color: #f8fafc; }
+  h2 { margin: 28px 0 12px; font-size: 18px; color: #38bdf8; border-bottom: 1px solid #263248; padding-bottom: 6px; }
+  .meta { color: #94a3b8; font-size: 13px; margin-bottom: 24px; }
+  table { width: 100%; border-collapse: collapse; background: #111827; border: 1px solid #263248; border-radius: 8px; overflow: hidden; }
+  th, td { text-align: left; padding: 10px 12px; border-bottom: 1px solid #1e293b; font-size: 13px; vertical-align: top; }
+  th { background: #182234; color: #94a3b8; text-transform: uppercase; font-size: 11px; letter-spacing: 0.06em; }
+  code { font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace; color: #e2e8f0; background: #1e293b; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 999px; background: rgba(52,211,153,0.16); color: #34d399; font-weight: 700; font-size: 11px; }
+  .cli-card { background: #090d16; border: 1px solid #263248; border-radius: 8px; margin-bottom: 14px; overflow: hidden; }
+  .cli-title { background: #182234; padding: 7px 12px; font-family: Consolas, monospace; font-size: 12px; color: #34d399; }
+  pre { margin: 0; padding: 12px; font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, monospace; font-size: 12px; color: #cbd5e1; overflow-x: auto; white-space: pre-wrap; }
+  small { color: #94a3b8; }
+  @media print { body { background: #ffffff; color: #0f172a; } table, .cli-card { background: #fff; border-color: #cbd5e1; } th { background: #f1f5f9; color: #334155; } pre { color: #0f172a; } code { background: #f1f5f9; color: #0f172a; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>IPv6 University Network Design &amp; Inter-Subnet Routing Report</h1>
+  <div class="meta">Core Router: <code>R1-Uni-Core</code> &bull; Allocation: <code>2001:DB8:ACAD::/48</code> &bull; Generated: 2026-12-23 23:25:44</div>
+  <h2>1. IPv6 Addressing Plan</h2>
+  <table>
+    <thead><tr><th>Subnet / Dept</th><th>IPv6 Prefix</th><th>Router Port / Switch</th><th>Default Gateway</th><th>Assigned Hosts</th></tr></thead>
+    <tbody>
+            <tr>
+              <td><span class="dot" style="background:#38BDF8"></span><strong>CS Dept</strong><br><small>Computer Science Department</small></td>
+              <td><code>2001:DB8:ACAD:1::/64</code></td>
+              <td><code>G0/0</code><br><small>SW-CS</small></td>
+              <td><code>2001:DB8:ACAD:1::1</code><br><small>LL: <code>FE80::1</code></small></td>
+              <td><strong>CS-PC1</strong>: <code>2001:DB8:ACAD:1::10</code><br><strong>CS-PC2</strong>: <code>2001:DB8:ACAD:1::11</code></td>
+            </tr>
+            
+            <tr>
+              <td><span class="dot" style="background:#FBBF24"></span><strong>Admin</strong><br><small>Administration Office</small></td>
+              <td><code>2001:DB8:ACAD:2::/64</code></td>
+              <td><code>G0/1</code><br><small>SW-Admin</small></td>
+              <td><code>2001:DB8:ACAD:2::1</code><br><small>LL: <code>FE80::1</code></small></td>
+              <td><strong>Admin-PC1</strong>: <code>2001:DB8:ACAD:2::10</code><br><strong>Admin-PC2</strong>: <code>2001:DB8:ACAD:2::11</code></td>
+            </tr>
+            
+            <tr>
+              <td><span class="dot" style="background:#A78BFA"></span><strong>Library</strong><br><small>University Central Library</small></td>
+              <td><code>2001:DB8:ACAD:3::/64</code></td>
+              <td><code>G0/2</code><br><small>SW-Library</small></td>
+              <td><code>2001:DB8:ACAD:3::1</code><br><small>LL: <code>FE80::1</code></small></td>
+              <td><strong>Lib-PC1</strong>: <code>2001:DB8:ACAD:3::10</code><br><strong>Lib-PC2</strong>: <code>2001:DB8:ACAD:3::11</code></td>
+            </tr>
+            </tbody>
+  </table>
+  <h2>2. Connectivity Verification Matrix</h2>
+  <table>
+    <thead><tr><th>Test Case</th><th>Path</th><th>Forwarding</th><th>Packets</th><th>Reply HL</th><th>Avg RTT</th><th>Result</th></tr></thead>
+    <tbody>
+            <tr>
+              <td><strong>CS -&gt; Admin</strong></td>
+              <td>CS-PC1 → Admin-PC1</td>
+              <td>L3 Routed</td>
+              <td>4/4 (0% loss)</td>
+              <td>63</td>
+              <td>1.54 ms</td>
+              <td><span class="pill">PASS</span></td>
+            </tr>
+            
+            <tr>
+              <td><strong>CS -&gt; Library</strong></td>
+              <td>CS-PC1 → Lib-PC1</td>
+              <td>L3 Routed</td>
+              <td>4/4 (0% loss)</td>
+              <td>63</td>
+              <td>1.55 ms</td>
+              <td><span class="pill">PASS</span></td>
+            </tr>
+            
+            <tr>
+              <td><strong>Admin -&gt; Library</strong></td>
+              <td>Admin-PC1 → Lib-PC1</td>
+              <td>L3 Routed</td>
+              <td>4/4 (0% loss)</td>
+              <td>63</td>
+              <td>1.55 ms</td>
+              <td><span class="pill">PASS</span></td>
+            </tr>
+            
+            <tr>
+              <td><strong>Library -&gt; CS</strong></td>
+              <td>Lib-PC2 → CS-PC2</td>
+              <td>L3 Routed</td>
+              <td>4/4 (0% loss)</td>
+              <td>63</td>
+              <td>1.55 ms</td>
+              <td><span class="pill">PASS</span></td>
+            </tr>
+            
+            <tr>
+              <td><strong>Intra-CS</strong></td>
+              <td>CS-PC1 → CS-PC2</td>
+              <td>L2 Switched</td>
+              <td>4/4 (0% loss)</td>
+              <td>64</td>
+              <td>0.57 ms</td>
+              <td><span class="pill">PASS</span></td>
+            </tr>
+            
+            <tr>
+              <td><strong>Intra-Admin</strong></td>
+              <td>Admin-PC1 → Admin-PC2</td>
+              <td>L2 Switched</td>
+              <td>4/4 (0% loss)</td>
+              <td>64</td>
+              <td>0.56 ms</td>
+              <td><span class="pill">PASS</span></td>
+            </tr>
+            
+            <tr>
+              <td><strong>Intra-Library</strong></td>
+              <td>Lib-PC1 → Lib-PC2</td>
+              <td>L2 Switched</td>
+              <td>4/4 (0% loss)</td>
+              <td>64</td>
+              <td>0.54 ms</td>
+              <td><span class="pill">PASS</span></td>
+            </tr>
+            </tbody>
+  </table>
+  <h2>3. R1-Uni-Core Cisco IOS CLI Verification</h2>
+  
+        <div class="cli-card">
+          <div class="cli-title">R1-Uni-Core# show ipv6 interface brief</div>
+          <pre>GigabitEthernet0/0           [up/up]
+    FE80::1
+    2001:DB8:ACAD:1::1
+GigabitEthernet0/1           [up/up]
+    FE80::1
+    2001:DB8:ACAD:2::1
+GigabitEthernet0/2           [up/up]
+    FE80::1
+    2001:DB8:ACAD:3::1</pre>
+        </div>
+        
+
+        <div class="cli-card">
+          <div class="cli-title">R1-Uni-Core# show ipv6 route</div>
+          <pre>IPv6 Routing Table - default - 7 entries
+Codes: C - Connected, L - Local, S - Static, U - Per-user Static route
+       B - BGP, R - RIP, H - NHRP, I1 - ISIS L1, I2 - ISIS L2
+       O - OSPF Intra, OI - OSPF Inter, OE1 - OSPF ext 1, OE2 - OSPF ext 2
+C   2001:DB8:ACAD:1::/64 [0/0]
+     via GigabitEthernet0/0, directly connected
+L   2001:DB8:ACAD:1::1/128 [0/0]
+     via GigabitEthernet0/0, directly connected
+C   2001:DB8:ACAD:2::/64 [0/0]
+     via GigabitEthernet0/1, directly connected
+L   2001:DB8:ACAD:2::1/128 [0/0]
+     via GigabitEthernet0/1, directly connected
+C   2001:DB8:ACAD:3::/64 [0/0]
+     via GigabitEthernet0/2, directly connected
+L   2001:DB8:ACAD:3::1/128 [0/0]
+     via GigabitEthernet0/2, directly connected
+L   FF00::/8 [0/0]
+     via Null0, directly connected</pre>
+        </div>
+        
+
+        <div class="cli-card">
+          <div class="cli-title">R1-Uni-Core# show ipv6 neighbors</div>
+          <pre>IPv6 Address                  Age  Link-layer Addr  State   Interface
+2001:DB8:ACAD:1::10             0  0050.7966.6810   REACH   Gi0/0
+2001:DB8:ACAD:1::11             0  0050.7966.6811   REACH   Gi0/0
+2001:DB8:ACAD:2::10             0  0050.7966.6820   REACH   Gi0/1
+2001:DB8:ACAD:2::11             7  0050.7966.6821   REACH   Gi0/1
+2001:DB8:ACAD:3::10             0  0050.7966.6830   REACH   Gi0/2
+2001:DB8:ACAD:3::11             0  0050.7966.6831   REACH   Gi0/2</pre>
+        </div>
+        
+
+        <div class="cli-card">
+          <div class="cli-title">R1-Uni-Core# ping 2001:DB8:ACAD:2::10</div>
+          <pre>Type escape sequence to abort.
+Sending 5, 100-byte ICMP Echos to 2001:DB8:ACAD:2::10, timeout is 2 seconds:
+!!!!!
+Success rate is 100 percent (5/5), round-trip min/avg/max = 0.72/0.80/0.86 ms</pre>
+        </div>
+        
+</div>
+</body>
+</html>

@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>IPv6 University Network Simulation &amp; Visualizer</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M8 12h8M12 8l4 4-4 4"/>
+          </svg>
+        </div>
+        <div>
+          <h1>IPv6 University Network Simulator</h1>
+          <div class="brand-meta">
+            <span class="chip chip-mono">2001:DB8:ACAD::/48</span>
+            <span class="chip">Core: R1-Uni-Core</span>
+            <span class="chip chip-status" id="backendStatus">
+              <span class="status-dot"></span> Connecting…
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" aria-label="Primary Views">
+        <button class="nav-tab active" data-tab="overview">Topology &amp; Ping</button>
+        <button class="nav-tab" data-tab="cli">CLI Terminal</button>
+        <button class="nav-tab" data-tab="addressing">Addressing Plan</button>
+        <button class="nav-tab" data-tab="verification">Verification</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" id="reportModeBtn" title="Toggle clean full-screen framing for lab report screenshots">
+          Screenshot Mode
+        </button>
+        <button class="btn btn-secondary" id="exportReportBtn" title="Open printable HTML lab report">
+          Export Report
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="main-content">
+      <!-- TAB 1: OVERVIEW (Topology + Ping/Traceroute + Hop Inspector) -->
+      <section class="tab-panel active" id="tab-overview">
+        <div class="overview-grid">
+          <!-- Interactive Topology Canvas -->
+          <div class="card topology-card">
+            <div class="card-header">
+              <div>
+                <h2>Network Topology &amp; Live Packet Flow</h2>
+                <p class="card-subtitle">Click any PC to select Source/Destination &bull; Cross-subnet traffic routes through <code>R1-Uni-Core</code></p>
+              </div>
+              <div class="topology-controls">
+                <span class="ndp-pill" id="ndpBadge" title="Current NDP neighbor entries on R1-Uni-Core">NDP: 6 entries</span>
+                <button class="btn btn-tiny btn-ghost" id="toggleNdpBtn" title="Clear NDP caches to observe ICMPv6 NS/NA discovery on next ping">
+                  Clear NDP
+                </button>
+              </div>
+            </div>
+
+            <div class="topology-stage" id="topologyStage">
+              <svg id="topologySvg" viewBox="0 0 920 495" role="img" aria-label="University IPv6 network topology diagram">
+                <defs>
+                  <pattern id="gridDots" width="24" height="24" patternUnits="userSpaceOnUse">
+                    <circle cx="2" cy="2" r="1" fill="#1e293b"/>
+                  </pattern>
+                  <filter id="glowCyan" x="-60%" y="-60%" width="220%" height="220%">
+                    <feGaussianBlur stdDeviation="4" result="blur"/>
+                    <feMerge>
+                      <feMergeNode in="blur"/>
+                      <feMergeNode in="SourceGraphic"/>
+                    </feMerge>
+                  </filter>
+                  <filter id="glowGreen" x="-60%" y="-60%" width="220%" height="220%">
+                    <feGaussianBlur stdDeviation="4" result="blur"/>
+                    <feMerge>
+                      <feMergeNode in="blur"/>
+                      <feMergeNode in="SourceGraphic"/>
+                    </feMerge>
+                  </filter>
+                  <filter id="glowSoft" x="-30%" y="-30%" width="160%" height="160%">
+                    <feGaussianBlur stdDeviation="3" result="blur"/>
+                    <feMerge>
+                      <feMergeNode in="blur"/>
+                      <feMergeNode in="SourceGraphic"/>
+                    </feMerge>
+                  </filter>
+                </defs>
+                <!-- Background dot grid -->
+                <rect x="0" y="0" width="920" height="495" fill="url(#gridDots)" rx="10"/>
+                <!-- Dynamic SVG layers populated by app.js -->
+                <g id="layerZones"></g>
+                <g id="layerLinks"></g>
+                <g id="layerActivePath"></g>
+                <g id="layerNodes"></g>
+                <g id="layerLabels"></g>
+                <g id="layerPackets"></g>
+              </svg>
+
+              <!-- Floating HUD inside topology stage -->
+              <div class="stage-hud">
+                <div class="hud-status" id="stageStatus">
+                  <span class="hud-indicator idle"></span>
+                  <span>Ready — select Source &amp; Destination PC and click <strong>Send Ping</strong></span>
+                </div>
+                <div class="hud-legend">
+                  <span><i class="legend-line req"></i>Echo Request (128)</span>
+                  <span><i class="legend-line rep"></i>Echo Reply (129)</span>
+                  <span><i class="legend-dot cs"></i>CS (/64)</span>
+                  <span><i class="legend-dot admin"></i>Admin (/64)</span>
+                  <span><i class="legend-dot library"></i>Library (/64)</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ping / Traceroute Control Panel -->
+          <div class="card control-card">
+            <div class="card-header">
+              <div>
+                <h2>ICMPv6 Ping &amp; Traceroute</h2>
+                <p class="card-subtitle">Test intra-subnet (L2) vs cross-subnet (L3) routing</p>
+              </div>
+            </div>
+
+            <div class="preset-row">
+              <button class="preset-btn" data-src="CS-PC1" data-dst="Admin-PC1">CS → Admin</button>
+              <button class="preset-btn" data-src="CS-PC1" data-dst="Lib-PC1">CS → Library</button>
+              <button class="preset-btn" data-src="Admin-PC1" data-dst="Lib-PC1">Admin → Library</button>
+              <button class="preset-btn" data-src="CS-PC1" data-dst="CS-PC2">Intra-CS (L2)</button>
+            </div>
+
+            <div class="endpoint-form">
+              <div class="field">
+                <label for="srcSelect">Source Device</label>
+                <select id="srcSelect"></select>
+                <span class="field-hint" id="srcIpHint">—</span>
+              </div>
+
+              <button class="swap-btn" id="swapBtn" title="Swap source and destination" aria-label="Swap source and destination">⇄</button>
+
+              <div class="field">
+                <label for="dstSelect">Destination Device</label>
+                <select id="dstSelect"></select>
+                <span class="field-hint" id="dstIpHint">—</span>
+              </div>
+            </div>
+
+            <div class="field custom-ip-field" id="customIpWrap" hidden>
+              <label for="customIpInput">Custom Destination IPv6 Address</label>
+              <input type="text" id="customIpInput" placeholder="e.g. 2001:DB8:ACAD:99::10 or 2001:DB8:DEAD::1" autocomplete="off">
+            </div>
+
+            <div class="options-row">
+              <div class="field compact">
+                <label for="pingCount">Count</label>
+                <select id="pingCount">
+                  <option value="4" selected>4 packets</option>
+                  <option value="5">5 packets</option>
+                  <option value="1">1 packet</option>
+                </select>
+              </div>
+              <div class="field compact">
+                <label for="animSpeed">Animation</label>
+                <select id="animSpeed">
+                  <option value="slow">Slow (capture)</option>
+                  <option value="normal" selected>Normal</option>
+                  <option value="fast">Fast</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="action-buttons">
+              <button class="btn btn-primary" id="pingBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+                Send Ping
+              </button>
+              <button class="btn btn-secondary" id="traceBtn">Traceroute</button>
+              <button class="btn btn-ghost btn-icon" id="replayBtn" title="Replay last animation" disabled>↻</button>
+            </div>
+
+            <!-- Live KPI Summary -->
+            <div class="kpi-grid">
+              <div class="kpi-box">
+                <span class="kpi-label">Packet Loss</span>
+                <span class="kpi-value" id="kpiLoss">—</span>
+              </div>
+              <div class="kpi-box">
+                <span class="kpi-label">Avg RTT</span>
+                <span class="kpi-value" id="kpiRtt">—</span>
+              </div>
+              <div class="kpi-box">
+                <span class="kpi-label">Forwarding</span>
+                <span class="kpi-value kpi-sm" id="kpiMode">—</span>
+              </div>
+              <div class="kpi-box">
+                <span class="kpi-label">Reply Hop Limit</span>
+                <span class="kpi-value" id="kpiHl">—</span>
+              </div>
+            </div>
+
+            <!-- Compact Output Readout -->
+            <div class="mini-console">
+              <div class="mini-console-bar">
+                <span id="consoleTitle">ICMPv6 Output</span>
+                <button class="btn-link" id="openInCliBtn">Open in CLI ↗</button>
+              </div>
+              <pre id="miniConsoleOutput">Select endpoints and click "Send Ping" or a preset above to animate ICMPv6 traffic across the university network.</pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hop-by-Hop Packet Inspector -->
+        <div class="card inspector-card">
+          <div class="card-header">
+            <div>
+              <h2>Hop-by-Hop Packet Inspection</h2>
+              <p class="card-subtitle" id="inspectorSubtitle">Run a ping or traceroute to inspect L2 MAC rewrites, L3 IPv6 headers, Hop Limit decrement, and matched routes.</p>
+            </div>
+            <div class="inspector-meta" id="inspectorMeta"></div>
+          </div>
+
+          <div id="ndpEventBanner" class="ndp-banner" hidden></div>
+
+          <div class="hop-table-wrap">
+            <table class="data-table hop-table" id="hopTable">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Dir</th>
+                  <th>Device &amp; Ports</th>
+                  <th>Action</th>
+                  <th>L2 Header (MAC Rewrite)</th>
+                  <th>L3 Header (IPv6)</th>
+                  <th>Hop Limit</th>
+                  <th>ICMPv6 / Route</th>
+                  <th>Time</th>
+                </tr>
+              </thead>
+              <tbody id="hopTableBody">
+                <tr class="empty-row">
+                  <td colspan="9">No packet trace captured yet. Try clicking <strong>CS → Admin</strong> above.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: CISCO IOS CLI TERMINAL -->
+      <section class="tab-panel" id="tab-cli">
+        <div class="card cli-panel-card">
+          <div class="card-header">
+            <div>
+              <h2>Cisco IOS-Style CLI Console</h2>
+              <p class="card-subtitle">Inspect live routing tables, interface addresses, NDP neighbor cache, CAM tables, and run pings.</p>
+            </div>
+            <div class="cli-device-bar" id="cliDeviceBar"></div>
+          </div>
+
+          <div class="quick-cmd-bar">
+            <span class="quick-label">Quick Commands:</span>
+            <button class="cmd-chip" data-cmd="show ipv6 interface brief">show ipv6 interface brief</button>
+            <button class="cmd-chip" data-cmd="show ipv6 route">show ipv6 route</button>
+            <button class="cmd-chip" data-cmd="show ipv6 neighbors">show ipv6 neighbors</button>
+            <button class="cmd-chip" data-cmd="ping 2001:DB8:ACAD:2::10">ping 2001:DB8:ACAD:2::10</button>
+            <button class="cmd-chip" data-cmd="ping 2001:DB8:ACAD:3::10">ping 2001:DB8:ACAD:3::10</button>
+            <button class="cmd-chip" data-cmd="traceroute 2001:DB8:ACAD:3::10">traceroute 2001:DB8:ACAD:3::10</button>
+            <button class="cmd-chip" data-cmd="show running-config">show running-config</button>
+            <button class="cmd-chip" data-cmd="clear ipv6 neighbors">clear ipv6 neighbors</button>
+          </div>
+
+          <div class="terminal-window" id="terminalWindow">
+            <div class="terminal-chrome">
+              <div class="term-dots"><span></span><span></span><span></span></div>
+              <div class="term-title" id="terminalTitle">R1-Uni-Core — Console (Cisco ISR 4331, IOS XE 17.6.4)</div>
+              <button class="btn-link" id="clearTermBtn">Clear</button>
+            </div>
+            <div class="terminal-output" id="terminalOutput" aria-live="polite"></div>
+            <form class="terminal-input-row" id="terminalForm" autocomplete="off">
+              <span class="term-prompt" id="terminalPrompt">R1-Uni-Core#</span>
+              <input type="text" id="terminalInput" placeholder="Enter command (e.g. show ipv6 route, ping 2001:DB8:ACAD:2::10, help)" spellcheck="false">
+            </form>
+          </div>
+          <div class="terminal-hint">
+            Tips: Press <kbd>↑</kbd>/<kbd>↓</kbd> for command history &bull; Press <kbd>Tab</kbd> to autocomplete &bull; Type <code>help</code> for all commands &bull; Running <code>ping</code> here also animates the Topology view.
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 3: ADDRESSING PLAN -->
+      <section class="tab-panel" id="tab-addressing">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>IPv6 Addressing Plan &amp; Subnet Hierarchy</h2>
+              <p class="card-subtitle">Allocation <code>2001:DB8:ACAD::/48</code> subnetted into three <code>/64</code> departmental networks (16 subnet bits = 65,536 total <code>/64</code> subnets available)</p>
+            </div>
+            <div class="copy-actions">
+              <button class="btn btn-secondary btn-tiny" id="copyMdBtn">Copy Markdown</button>
+              <button class="btn btn-ghost btn-tiny" id="copyCsvBtn">Copy CSV</button>
+            </div>
+          </div>
+
+          <!-- Visual Subnet Allocation Strip -->
+          <div class="prefix-strip">
+            <div class="prefix-seg reserved">
+              <span class="seg-title">:0::/64</span>
+              <span class="seg-sub">Reserved</span>
+            </div>
+            <div class="prefix-seg cs">
+              <span class="seg-title">:1::/64</span>
+              <span class="seg-sub">CS Dept (G0/0)</span>
+            </div>
+            <div class="prefix-seg admin">
+              <span class="seg-title">:2::/64</span>
+              <span class="seg-sub">Admin (G0/1)</span>
+            </div>
+            <div class="prefix-seg library">
+              <span class="seg-title">:3::/64</span>
+              <span class="seg-sub">Library (G0/2)</span>
+            </div>
+            <div class="prefix-seg future">
+              <span class="seg-title">:4::/64 – :FFFF::/64</span>
+              <span class="seg-sub">65,532 Future Subnets Available</span>
+            </div>
+          </div>
+
+          <h3 class="section-heading">Subnet Summary</h3>
+          <div class="table-wrap">
+            <table class="data-table" id="subnetPlanTable">
+              <thead>
+                <tr>
+                  <th>Department</th>
+                  <th>Subnet Prefix</th>
+                  <th>VLAN</th>
+                  <th>Router Interface</th>
+                  <th>Gateway (Global Unicast)</th>
+                  <th>Gateway (Link-Local)</th>
+                  <th>Switch</th>
+                  <th>Assigned Hosts</th>
+                </tr>
+              </thead>
+              <tbody id="subnetPlanBody"></tbody>
+            </table>
+          </div>
+
+          <h3 class="section-heading">Complete Host &amp; Gateway Interface Table</h3>
+          <div class="table-wrap">
+            <table class="data-table" id="devicePlanTable">
+              <thead>
+                <tr>
+                  <th>Device</th>
+                  <th>Role</th>
+                  <th>Subnet</th>
+                  <th>Interface</th>
+                  <th>IPv6 Address</th>
+                  <th>Link-Local Address (EUI-64 / Static)</th>
+                  <th>MAC Address</th>
+                  <th>Default Gateway</th>
+                </tr>
+              </thead>
+              <tbody id="devicePlanBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: VERIFICATION MATRIX -->
+      <section class="tab-panel" id="tab-verification">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Inter-Subnet &amp; Intra-Subnet Verification Matrix</h2>
+              <p class="card-subtitle">Automated connectivity check confirming 0% packet loss across CS, Admin, and Library subnets.</p>
+            </div>
+            <button class="btn btn-primary" id="runVerifyBtn">Run All Checks</button>
+          </div>
+
+          <div class="verify-summary" id="verifySummary">
+            <div class="verify-stat">
+              <span class="vs-label">Status</span>
+              <span class="vs-val" id="vsStatus">Ready</span>
+            </div>
+            <div class="verify-stat">
+              <span class="vs-label">Tests Passed</span>
+              <span class="vs-val" id="vsPassed">—</span>
+            </div>
+            <div class="verify-stat">
+              <span class="vs-label">Cross-Subnet Loss</span>
+              <span class="vs-val" id="vsLoss">—</span>
+            </div>
+            <div class="verify-stat">
+              <span class="vs-label">Avg Routed RTT</span>
+              <span class="vs-val" id="vsRtt">—</span>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Test Case</th>
+                  <th>Source → Destination</th>
+                  <th>Source IPv6</th>
+                  <th>Destination IPv6</th>
+                  <th>Forwarding</th>
+                  <th>Packets</th>
+                  <th>Reply HL</th>
+                  <th>Avg RTT</th>
+                  <th>Result</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="verifyBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js"></script>
+</body>
+</html>
